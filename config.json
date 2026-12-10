@@ -1,0 +1,11 @@
+{
+  "brch_no": "0028",
+  "brch_name": "대전신세계 아트앤사이언스",
+  "theab_kind_cd": "DBC",
+
+  "notify_new_movie": true,
+  "notify_new_date": true,
+  "notify_new_showtime": false,
+
+  "error_alert_after_min": 30
+}
