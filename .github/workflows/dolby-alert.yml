@@ -1,0 +1,43 @@
+name: Dolby alert
+
+on:
+  schedule:
+    # 5분마다 (정각은 GitHub이 붐벼서 2분 비껴서 실행). 비공개 저장소면 "*/30 * * * *" 권장
+    - cron: "2-59/5 * * * *"
+  workflow_dispatch: {}   # Actions 탭에서 수동 실행 버튼
+
+permissions:
+  contents: write         # state.json 커밋용
+
+concurrency:
+  group: dolby-alert
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Check Megabox Dolby Cinema
+        # 예약 실행에서는 메가박스 일시 오류로 실패 메일이 쏟아지지 않게 하고 (텔레그램 경고로 대신함),
+        # 수동 실행에서는 실패가 그대로 보이게 한다.
+        continue-on-error: ${{ github.event_name == 'schedule' }}
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          DOLBY_ALERT_STATE: state.json
+        run: python3 dolby_alert.py
+
+      - name: Save state
+        if: always()
+        run: |
+          [ -f state.json ] || exit 0
+          git add state.json
+          if git diff --cached --quiet; then echo "변경 없음"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Update Dolby alert state"
+          git pull --rebase
+          git push
